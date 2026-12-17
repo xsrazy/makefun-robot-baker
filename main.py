@@ -284,9 +284,11 @@ def draw_arms(cv):
     cv.polyline([(x, y - 12) for x, y in right[:26]], 13, (160, 216, 201), alpha=0.6)
 
 
-BREAD_ANCHORS = [(318, 630), (325, 520), (395, 461), (490, 466), (568, 509),
-                 (620, 550), (729, 554), (772, 606), (752, 664), (686, 683),
-                 (510, 696), (353, 669)]
+# Fuller mid/right body: the top line sags gently (no drumstick taper),
+# the right end droops lower but stays a full round bulge, base stays flat.
+BREAD_ANCHORS = [(318, 635), (320, 525), (385, 462), (485, 468), (565, 490),
+                 (638, 513), (718, 532), (768, 578), (762, 642), (692, 682),
+                 (510, 695), (360, 675)]
 
 
 def draw_bread(cv):
@@ -316,7 +318,23 @@ def draw_bread(cv):
     cv.ellipse(425, 520, 92, 46, (255, 214, 140), alpha=0.26)
     cv.ellipse(405, 502, 52, 24, (255, 232, 180), alpha=0.32)
     # Darker toast patch on the drooping right end.
-    cv.ellipse(718, 612, 52, 40, BREAD_LOW, alpha=0.35)
+    cv.ellipse(718, 618, 52, 40, BREAD_LOW, alpha=0.28)
+    # Visible flour dusting swept along the top crust, left to right,
+    # following the gentle sag so it reads as a baker's loaf at a glance.
+    for fx, fy, frx, fry, fa in ((405, 488, 74, 17, 0.38),
+                                 (525, 502, 86, 16, 0.34),
+                                 (645, 528, 72, 15, 0.36),
+                                 (725, 552, 44, 12, 0.32)):
+        cv.ellipse(fx, fy, frx, fry, FLOUR_BRIGHT, alpha=fa)
+    flour_rng = random.Random(417)
+    for _ in range(46):  # bright specks concentrated on the upper crust
+        fx = flour_rng.uniform(345, 750)
+        # Top edge sags from ~468 (left) to ~545 (right); sit just below it.
+        top_y = 468 + max(0.0, fx - 485) * 0.28
+        fy = top_y + flour_rng.uniform(4, 52)
+        d = flour_rng.uniform(3, 11)
+        cv.ellipse(fx, fy, d / 2, d / 3, FLOUR_BRIGHT,
+                   alpha=flour_rng.uniform(0.55, 0.95))
     # Three scoring cuts as flat almond slashes angled along the sagging
     # peak line: one large on the left lobe, two smaller rightward.
     def slash(cx, cy, length, width, angle_deg):
@@ -336,13 +354,15 @@ def draw_bread(cv):
             pts.append((cx + ux * along - vx * bulge, cy + uy * along - vy * bulge))
         return pts
 
-    for cx, cy, length, width, ang in ((445, 524, 164, 47, -13),
-                                       (600, 556, 116, 30, -8),
-                                       (702, 596, 88, 24, 6)):
-        cv.polygon(slash(cx, cy + 6, length, width, ang), BREAD_EDGE, alpha=0.45)
-        cv.polygon(slash(cx, cy, length, width, ang), CUT)
-        cv.polygon(slash(cx - 4, cy - 4, length * 0.72, width * 0.5, ang),
-                   CUT_SHADE, alpha=0.85)
+    for cx, cy, length, width, ang in ((442, 522, 172, 54, -12),
+                                       (592, 545, 134, 40, -7),
+                                       (698, 578, 104, 34, 5)):
+        cv.polygon(slash(cx, cy + 7, length, width, ang), BREAD_EDGE, alpha=0.60)
+        pts = slash(cx, cy, length, width, ang)
+        cv.polygon(pts, (255, 233, 176))
+        cv.polyline(pts, 4, BREAD_EDGE, alpha=0.55, closed=True)
+        cv.polygon(slash(cx - 4, cy - 5, length * 0.70, width * 0.48, ang),
+                   CUT_SHADE, alpha=0.90)
 
 
 def draw_palms(cv):
